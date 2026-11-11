@@ -2,14 +2,18 @@
   <img src="https://github.com/user-attachments/assets/05bd3937-08d8-41fa-93f9-34c607a99771" width="850" alt="AyhanX Freedom Scanner banner" />
 </p>
 
-<h1 align="center">𝔸𝕪𝕙𝕒𝕟𝕏-𝔽𝕣𝕖𝕕𝕠𝕞-𝕊𝕔𝕒𝕟𝕟𝕖𝕣 🧑‍💻🌿</h1>
+# 𝔸𝕪𝕙𝕒𝕟𝕏-𝔽𝕣𝕖𝕕𝕠𝕞-𝕊𝕔𝕒𝕟𝕟𝕖𝕣-🧑‍💻🌿
+<div align="center">
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Termux%20%7C%20VPS-00b894?style=flat-square&logo=linux&logoColor=white" alt="Platforms" />
-  <img src="https://img.shields.io/badge/Interface-Terminal-111827?style=flat-square&logo=gnubash&logoColor=00FF41" alt="Terminal" />
-  <img src="https://img.shields.io/badge/Source-GitHub-181717?style=flat-square&logo=github&logoColor=white" alt="Source code" />
-</p>
+[![Status](https://img.shields.io/badge/Status-Active-brightgreen)](https://github.com/AyhanMansur/dowinb)
+[![Platform](https://img.shields.io/badge/Platform-Termux%20%7C%20VPS%20%7C%20Linux-blue)](https://github.com/AyhanMansur/dowinb)
+
+> **Transform boring Range ip scanners to  `⚡𝔽𝕒𝕤𝕥 𝕒𝕟𝕕 ℝ𝕖𝕤𝕡𝕠𝕟𝕤𝕚 𝕊𝕔𝕒𝕟𝕟𝕖𝕣😁`.**
+> 🚀 **Zero delay ** | 🎨 **Cyberpunk UI** | 📱 **Mobile Optimized**
+  <i>A lightweight, cross-platform utility for  scan every simple range ips.</i>
+</div>
+
+---
 
 <p align="center">
   <b>☁️ Cloudflare IP & Domain Scanner • 🐍 Python • 💻 Terminal UI</b><br />
@@ -151,15 +155,6 @@ Suggestions, bug reports and improvements are welcome through [GitHub Issues](ht
 The source code is publicly available in this repository. Check the repository for a license file before assuming specific redistribution or modification permissions.
 
 ---
-
-<div align="center">
-
-### 📡 Connect with the Developer
-
-<a href="https://github.com/AyhanMansur"><img src="https://img.shields.io/badge/GitHub-AyhanMansur-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
-<a href="https://ayhanmansur.github.io/AyhanMansur/"><img src="https://img.shields.io/badge/Portfolio-Visit-333333?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portfolio" /></a>
-<a href="https://www.instagram.com/ayhan_dev.py/"><img src="https://img.shields.io/badge/Instagram-ayhan__dev.py-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" /></a>
-<a href="https://t.me/+A3DRts32ZI5mMjVk"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram" /></a>
 
 <br /><br />
 
