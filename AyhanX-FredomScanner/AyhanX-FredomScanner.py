@@ -1,530 +1,364 @@
-import sys
-import subprocess
-import random
-import platform
-import uuid
-import urllib.parse
-import os
-import base64
-import json
+#!/usr/bin/env python3
+# =============================================================================
+#  AyhanX Freedom Scanner  —  IPv4 / IPv6 range + domain scanner → proxy link builder
+#  Supports: VLESS · VMess · Trojan · Shadowsocks · Hysteria
+#  Repo: https://github.com/AyhanMansur/AyhanX-Fredom-Scanner
+# =============================================================================
+import argparse, base64, concurrent.futures as cfut, ipaddress, itertools, json, os, platform
+import random, re, shutil, socket, subprocess, sys, time, urllib.parse
 from ipaddress import ip_network
 
-OKGREEN = '\033[92m'
-WARNING = '\033[0;33m'
-FAIL = '\033[91m'
-ENDC = '\033[0m'
-LITBU = '\033[94m'
-YELLOW = '\033[93m'
-CYAN = '\033[96m'
-PURPLE = '\033[95m'
-BOLD = '\033[1m'
-colors = [OKGREEN, LITBU, CYAN, PURPLE]
-RAND_COLOR = random.choice(colors)
-BANNER = f"""
-{RAND_COLOR}
-{OKGREEN}   █████████              █████                           █████ █████             █████████                                                             
-  ███▒▒▒▒▒███            ▒▒███                           ▒▒███ ▒▒███             ███▒▒▒▒▒███                                                            
- ▒███    ▒███  █████ ████ ▒███████    ██████   ████████   ▒▒███ ███             ▒███    ▒▒▒   ██████   ██████   ████████   ████████    ██████  ████████ 
+# ───────── style (modern 256-color palette) ─────────
+G   = "\033[38;5;46m"    # lime green      → success / active
+Y   = "\033[38;5;214m"   # warm amber      → warnings
+R   = "\033[38;5;196m"   # vivid red       → errors
+C   = "\033[38;5;51m"    # bright aqua     → titles / cyan
+B   = "\033[1m"          # bold
+D   = "\033[2m"          # dim
+N   = "\033[0m"          # reset
+OKGREEN, WARNING, FAIL, ENDC = G, Y, R, N
+LITBU   = "\033[38;5;39m"    # sky blue
+YELLOW  = "\033[38;5;220m"   # soft gold
+CYAN    = "\033[38;5;51m"    # bright aqua (same as C)
+PURPLE  = "\033[38;5;135m"   # soft violet
+BOLD    = B
+colors  = [OKGREEN, LITBU, CYAN, PURPLE]
+
+def info(*a): print(G + "[+]" + N, *a, flush=True)
+def warn(*a): print(Y + "[!]" + N, *a, flush=True)
+def die(*a):  print(R + "[x]" + N, *a, flush=True); sys.exit(1)
+def head(t):  print(f"\n{B}{C}── {t} {'─' * max(2, 60 - len(t))}{N}")
+def sh(cmd, t=60):
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout.strip()
+    except Exception:
+        return ""
+def clear_screen():
+    if not sys.stdout.isatty(): return
+    if shutil.which("clear"): subprocess.run(["clear"], check=False)
+    else: print("\033[2J\033[H", end="", flush=True)
+
+BANNER = r"""
+   █████████              █████                           █████ █████             █████████
+  ███▒▒▒▒▒███            ▒▒███                           ▒▒███ ▒▒███             ███▒▒▒▒▒███
+ ▒███    ▒███  █████ ████ ▒███████    ██████   ████████   ▒▒███ ███             ▒███    ▒▒▒   ██████   ██████   ████████   ████████    ██████  ████████
  ▒███████████ ▒▒███ ▒███  ▒███▒▒███  ▒▒▒▒▒███ ▒▒███▒▒███   ▒▒█████    ██████████▒▒█████████  ███▒▒███ ▒▒▒▒▒███ ▒▒███▒▒███ ▒▒███▒▒███  ███▒▒███▒▒███▒▒███
- ▒███▒▒▒▒▒███  ▒███ ▒███    ▒███ ▒███   ███████  ▒███ ▒███    ███▒███  ▒▒▒▒▒▒▒▒▒▒  ▒▒▒▒▒▒▒▒███▒███ ▒▒▒   ███████  ▒███ ▒███  ▒███ ▒███ ▒███████  ▒███ ▒▒▒ 
- ▒███    ▒███  ▒███ ▒███  ▒███ ▒███  ███▒▒███  ▒███ ▒███   ███ ▒▒███             ███    ▒███▒███  ███ ███▒▒███  ▒███ ▒███  ▒███ ▒███ ▒███▒▒▒   ▒███     
- █████   █████ ▒▒███████  ████ █████▒▒████████ ████ █████ █████ █████           ▒▒█████████ ▒▒██████ ▒▒████████ ████ █████ ████ █████▒▒██████  █████    
-▒▒▒▒▒   ▒▒▒▒▒   ▒▒▒▒▒███ ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒             ▒▒▒▒▒▒▒▒▒   ▒▒▒▒▒▒   ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒  ▒▒▒▒▒     
-                ███ ▒███                                                                                                                                
-               ▒▒██████                                                                                                                                 
-                ▒▒▒▒▒▒                                                                                                                                  
+ ▒███▒▒▒▒▒███  ▒███ ▒███    ▒███ ▒███   ███████  ▒███ ▒███    ███▒███  ▒▒▒▒▒▒▒▒▒▒  ▒▒▒▒▒▒▒▒███▒███ ▒▒▒   ███████  ▒███ ▒███  ▒███ ▒███ ▒███████  ▒███ ▒▒▒
+ ▒███    ▒███  ▒███ ▒███  ▒███ ▒███  ███▒▒███  ▒███ ▒███   ███ ▒▒███             ███    ▒███▒███  ███ ███▒▒███  ▒███ ▒███  ▒███ ▒███ ▒███▒▒▒   ▒███
+ █████   █████ ▒▒███████  ████ █████▒▒████████ ████ █████ █████ █████           ▒▒█████████ ▒▒██████ ▒▒████████ ████ █████ ████ █████▒▒██████  █████
+▒▒▒▒▒   ▒▒▒▒▒   ▒▒▒▒▒███ ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒             ▒▒▒▒▒▒▒▒▒   ▒▒▒▒▒▒   ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒  ▒▒▒▒▒
+                ███ ▒███
+               ▒▒██████
+                ▒▒▒▒▒▒
 """
+USER_REPO  = "https://github.com/AyhanMansur/AyhanX-Fredom-Scanner"
+SCAN_TITLE = f"{B}{C}Proxy Scanner  ·  range / domain → link builder{N}"
 
-def ensure_requests():
-    try:
-        import requests
-        return True
-    except ImportError:
-        print(f"{WARNING}⚠️ 'requests' module not found. Attempting to install using Runflare mirror...{ENDC}")
-        try:
-            subprocess.check_call(
-                [sys.executable, '-m', 'pip', 'install', '-i', 'https://mirror-pypi.runflare.com/simple', 'requests'],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-            import requests
-            print(f"{OKGREEN}✅ 'requests' installed successfully.{ENDC}")
-            return True
-        except Exception as e:
-            print(f"{FAIL}❌ Failed to install 'requests': {e}{ENDC}")
-            return False
+# ───────── args ─────────
+p = argparse.ArgumentParser(description="AyhanX Freedom Scanner")
+for a in ("--template", "--mode", "--limit", "--threads", "--cdn", "--out"):
+    p.add_argument(a)
+for a in ("--yes", "--no-copy", "--fresh"):
+    p.add_argument(a, action="store_true")
+A = p.parse_args()
 
-def scan_host(host):
-    param = '-n' if sys.platform.startswith('win') else '-c'
+if os.name == "nt":
+    os.system("")                       # enable ANSI colors on Windows 10+
+try:    TTY = open("/dev/tty") if os.name != "nt" else sys.stdin
+except Exception: TTY = sys.stdin if sys.stdin.isatty() else None
+INTERACTIVE = not A.yes and TTY is not None
+def ask(q, default=""):
+    if not INTERACTIVE: return default
+    print(f"{B}?{N} {q}" + (f" {D}[{default}]{N}" if default != "" else "") + ": ", end="", flush=True)
+    return TTY.readline().strip() or default
+def yes(q, default=True):
+    return ask(q + (" (Y/n)" if default else " (y/N)"), "y" if default else "n").lower().startswith("y")
+
+# ───────── scanning ─────────
+def scan_host(host, timeout=2):
+    if os.name == "nt":
+        cmd = ["ping", "-n", "1", "-w", str(timeout * 1000)]
+    elif sys.platform == "darwin":
+        cmd = ["ping", "-c", "1", "-W", str(timeout * 1000)]
+    else:
+        cmd = ["ping", "-c", "1", "-W", str(timeout)]
+        if ":" in host: cmd.insert(1, "-6")
     try:
-        result = subprocess.run(['ping', param, '1', host],
-                                capture_output=True, text=True, timeout=2)
-        return result.returncode == 0
-    except:
+        return subprocess.run(cmd + [host], capture_output=True, timeout=timeout + 2).returncode == 0
+    except Exception:
         return False
 
-def scan_network(network_str, limit=None):
-    try:
-        network = ip_network(network_str, strict=False)
-        addresses = list(network.hosts())
+def scan_many(hosts, threads, label):
+    print(f"{random.choice(colors)}🔍 Scanning {label} ({len(hosts)}) with {threads} threads...{ENDC}")
+    order = {h: i for i, h in enumerate(hosts)}
+    active = []
+    with cfut.ThreadPoolExecutor(threads) as ex:
+        futs = {ex.submit(scan_host, h): h for h in hosts}
+        for f in cfut.as_completed(futs):
+            if f.result():
+                active.append(futs[f]); print(f"{OKGREEN}   ✅ {futs[f]}{ENDC}")
+    active.sort(key=order.get)
+    return active
 
-        if limit is not None:
-            addresses = addresses[:limit]
+def expand_ranges(ranges, limit):
+    out = []
+    cap = limit if limit is not None else 65536
+    for r in ranges:
+        if len(out) >= cap: break
+        try:
+            n = ip_network(r, strict=False)
+        except Exception as e:
+            print(f"{FAIL}❌ {r}: {e}{ENDC}"); continue
+        take = cap - len(out)
+        if limit is None and n.num_addresses > 65536:
+            warn(f"{r} is huge — capped at {take} hosts (use --limit to change)")
+        out += [str(ip) for ip in itertools.islice(n.hosts(), take)]
+    return out
 
-        color = random.choice(colors)
-        print(f"{color}🔍 Scanning {network_str} ({len(addresses)} addresses)...{ENDC}")
+def check_clean_ip(ip, cdn_host, port=443, timeout=6, max_ms=1500):
+    r = sh(f"curl -s -o /dev/null -m{timeout} -w '%{{http_code}} %{{time_connect}}' "
+           f"--resolve {cdn_host}:{port}:{ip} https://{cdn_host}:{port}/", timeout + 4)
+    code, _, t = r.partition(" ")
+    if not code or code == "000": return None
+    try: ms = int(float(t or 0) * 1000)
+    except Exception: ms = 9999
+    return (ip, ms) if code in ("200", "204", "301", "302", "403") and ms <= max_ms else None
 
-        active_hosts = []
-        for ip in addresses:
-            if scan_host(str(ip)):
-                active_hosts.append(str(ip))
-                print(f"{OKGREEN}   ✅ {ip} is active{ENDC}")
-
-        return active_hosts, len(addresses)
-    except Exception as e:
-        print(f"{FAIL}❌ Error in range {network_str}: {e}{ENDC}")
-        return [], 0
-
-def scan_domains(domain_list, limit=None):
-    if limit is not None:
-        domain_list = domain_list[:limit]
-
-    color = random.choice(colors)
-    print(f"{color}🔍 Scanning {len(domain_list)} domains...{ENDC}")
-
-    active_domains = []
-    for domain in domain_list:
-        if scan_host(domain):
-            active_domains.append(domain)
-            print(f"{OKGREEN}   ✅ {domain} is active{ENDC}")
-
-    return active_domains, len(domain_list)
-
-# ---------- Proxy link parsing and building ----------
+# ───────── proxy links ─────────
+def _split(rest):
+    pr = urllib.parse.urlparse('//' + rest)
+    nl, q, fr = pr.netloc, pr.query, pr.fragment
+    if nl.startswith("["):                       # [ipv6]:port
+        h, _, ps = nl[1:].partition("]"); ps = ps.lstrip(":")
+    else:
+        h, _, ps = nl.partition(":")
+    P = urllib.parse.parse_qs(q, keep_blank_values=True)
+    for k, v in P.items(): P[k] = v[-1] if v else ''
+    return h, (int(ps) if ps.isdigit() else 443), P, fr
 
 def parse_proxy_link(link):
-    """Parse any supported proxy link and return components dict."""
     link = link.strip()
-    if not any(link.startswith(s + '://') for s in ['vless', 'vmess', 'trojan', 'ss', 'hysteria', 'hysteria2']):
-        raise ValueError("Unsupported or invalid proxy link scheme.")
+    sc = link.split("://", 1)[0]
+    if sc not in ("vless", "vmess", "trojan", "ss", "hysteria", "hysteria2"):
+        raise ValueError("unsupported scheme")
+    rest = link[len(sc) + 3:]
+    if sc in ("vless", "trojan"):
+        if "@" not in rest: raise ValueError(f"invalid {sc} link: missing '@'")
+        ui, rest = rest.split("@", 1)
+        h, pt, P, fr = _split(rest)
+        return {"scheme": sc, "userinfo": ui, "host": h, "port": pt, "params": P, "fragment": fr, "raw": None}
+    if sc == "vmess":
+        b = rest + "=" * (-len(rest) % 4)
+        try: d = json.loads(base64.b64decode(b).decode())
+        except Exception as e: raise ValueError(f"invalid vmess link: {e}")
+        return {"scheme": "vmess", "userinfo": None, "host": d.get("add", ""),
+                "port": int(d.get("port") or 443), "params": {}, "fragment": "", "raw": d}
+    if sc == "ss":
+        fr = ""
+        if "#" in rest: rest, fr = rest.split("#", 1)
+        if "@" not in rest:
+            b = rest + "=" * (-len(rest) % 4)
+            try: rest = base64.b64decode(b).decode()
+            except Exception: raise ValueError("invalid shadowsocks base64")
+            if "@" not in rest: raise ValueError("invalid shadowsocks string")
+        ui, hp = rest.split("@", 1)
+        h, _, ps = hp.rpartition(":")
+        return {"scheme": "ss", "userinfo": ui, "host": h, "port": int(ps) if ps.isdigit() else 443,
+                "params": {}, "fragment": fr, "raw": None}
+    h, pt, P, fr = _split(rest)                  # hysteria / hysteria2
+    return {"scheme": sc, "userinfo": None, "host": h, "port": pt, "params": P, "fragment": fr, "raw": None}
 
-    if link.startswith('vless://'):
-        return parse_vless(link)
-    elif link.startswith('vmess://'):
-        return parse_vmess(link)
-    elif link.startswith('trojan://'):
-        return parse_trojan(link)
-    elif link.startswith('ss://'):
-        return parse_shadowsocks(link)
-    elif link.startswith(('hysteria://', 'hysteria2://')):
-        return parse_hysteria(link)
+def _qs(P): return '&'.join(f"{k}={urllib.parse.quote_plus(v)}" for k, v in P.items() if v)
+def _hp(h, pt): return f"[{h}]:{pt}" if ":" in h else f"{h}:{pt}"
+def build_proxy_link(c, h):
+    sc = c["scheme"]
+    if sc == "vmess":
+        d = dict(c["raw"]); d["add"] = h
+        return "vmess://" + base64.b64encode(json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode()).decode()
+    if sc == "ss":
+        u = f"ss://{c['userinfo']}@{_hp(h, c['port'])}"
+    elif sc in ("vless", "trojan"):
+        u = f"{sc}://{c['userinfo']}@{_hp(h, c['port'])}"
     else:
-        raise ValueError("Unsupported scheme.")
+        u = f"{sc}://{_hp(h, c['port'])}"
+    q = _qs(c["params"])
+    if q: u += f"?{q}"
+    if c["fragment"]: u += f"#{c['fragment']}"
+    return u
 
-def parse_vless(link):
-    # vless://uuid@host:port?params#fragment
-    # We already have this, but we'll adapt to return generic structure
-    # Remove scheme
-    rest = link[8:]  # after vless://
-    if '@' not in rest:
-        raise ValueError("Invalid vless link: missing '@'")
-    userinfo, rest = rest.split('@', 1)
-    # userinfo is uuid
-    # rest: host:port?params#fragment
-    parsed = urllib.parse.urlparse('//' + rest)
-    netloc = parsed.netloc
-    query = parsed.query
-    fragment = parsed.fragment
-    if ':' in netloc:
-        host, port_str = netloc.split(':', 1)
-        try:
-            port = int(port_str)
-        except:
-            port = 443
-    else:
-        host = netloc
-        port = 443
-    params = urllib.parse.parse_qs(query, keep_blank_values=True)
-    # flatten values
-    for k, v in params.items():
-        params[k] = v[-1] if v else ''
-    return {
-        'scheme': 'vless',
-        'userinfo': userinfo,  # uuid
-        'host': host,
-        'port': port,
-        'params': params,
-        'fragment': fragment,
-        'raw': None  # for vmess we store base64
-    }
-
-def parse_vmess(link):
-    # vmess://base64-encoded JSON
-    b64 = link[8:]  # after vmess://
-    # Add padding if needed
-    b64 += '=' * (4 - len(b64) % 4)
-    try:
-        decoded = base64.b64decode(b64).decode('utf-8')
-        data = json.loads(decoded)
-    except Exception as e:
-        raise ValueError(f"Invalid vmess link: {e}")
-    # Extract host and port
-    host = data.get('add', '')
-    port = data.get('port', 443)
-    # Ensure port is int
-    try:
-        port = int(port)
-    except:
-        port = 443
-    # Store the entire data dict, we will modify 'add'
-    return {
-        'scheme': 'vmess',
-        'userinfo': None,
-        'host': host,
-        'port': port,
-        'params': {},  # not used for vmess
-        'fragment': '',
-        'raw': data  # store the dict
-    }
-
-def parse_trojan(link):
-    # trojan://password@host:port?params#fragment
-    rest = link[9:]  # after trojan://
-    if '@' not in rest:
-        raise ValueError("Invalid trojan link: missing '@'")
-    userinfo, rest = rest.split('@', 1)
-    parsed = urllib.parse.urlparse('//' + rest)
-    netloc = parsed.netloc
-    query = parsed.query
-    fragment = parsed.fragment
-    if ':' in netloc:
-        host, port_str = netloc.split(':', 1)
-        try:
-            port = int(port_str)
-        except:
-            port = 443
-    else:
-        host = netloc
-        port = 443
-    params = urllib.parse.parse_qs(query, keep_blank_values=True)
-    for k, v in params.items():
-        params[k] = v[-1] if v else ''
-    return {
-        'scheme': 'trojan',
-        'userinfo': userinfo,  # password
-        'host': host,
-        'port': port,
-        'params': params,
-        'fragment': fragment,
-        'raw': None
-    }
-
-def parse_shadowsocks(link):
-    # ss://method:password@host:port#fragment
-    # or ss://base64#fragment where base64 decodes to method:password@host:port
-    rest = link[5:]  # after ss://
-    fragment = ''
-    if '#' in rest:
-        rest, fragment = rest.split('#', 1)
-    # Check if rest starts with base64 (no '@' in rest) or has '@'
-    if '@' in rest:
-        # plain format: method:password@host:port
-        userinfo, hostport = rest.split('@', 1)
-        # userinfo is method:password
-        method, password = userinfo.split(':', 1)
-        if ':' in hostport:
-            host, port_str = hostport.rsplit(':', 1)
-            try:
-                port = int(port_str)
-            except:
-                port = 443
-        else:
-            host = hostport
-            port = 443
-        # we don't have query params in plain format, but we can store as empty
-        params = {}
-        # reconstruct userinfo as method:password
-        userinfo = f"{method}:{password}"
-    else:
-        # base64 format
-        b64 = rest
-        b64 += '=' * (4 - len(b64) % 4)
-        try:
-            decoded = base64.b64decode(b64).decode('utf-8')
-        except:
-            raise ValueError("Invalid shadowsocks base64")
-        # decoded should be method:password@host:port
-        if '@' not in decoded:
-            raise ValueError("Invalid shadowsocks decoded string")
-        userinfo, hostport = decoded.split('@', 1)
-        if ':' in hostport:
-            host, port_str = hostport.rsplit(':', 1)
-            try:
-                port = int(port_str)
-            except:
-                port = 443
-        else:
-            host = hostport
-            port = 443
-        params = {}
-    return {
-        'scheme': 'ss',
-        'userinfo': userinfo,  # method:password
-        'host': host,
-        'port': port,
-        'params': params,
-        'fragment': fragment,
-        'raw': None
-    }
-
-def parse_hysteria(link):
-    # hysteria://host:port?params#fragment
-    # or hysteria2://...
-    scheme_end = link.find('://') + 3
-    rest = link[scheme_end:]
-    parsed = urllib.parse.urlparse('//' + rest)
-    netloc = parsed.netloc
-    query = parsed.query
-    fragment = parsed.fragment
-    if ':' in netloc:
-        host, port_str = netloc.split(':', 1)
-        try:
-            port = int(port_str)
-        except:
-            port = 443
-    else:
-        host = netloc
-        port = 443
-    params = urllib.parse.parse_qs(query, keep_blank_values=True)
-    for k, v in params.items():
-        params[k] = v[-1] if v else ''
-    return {
-        'scheme': 'hysteria',
-        'userinfo': None,
-        'host': host,
-        'port': port,
-        'params': params,
-        'fragment': fragment,
-        'raw': None
-    }
-
-def build_proxy_link(components, new_host):
-    """Rebuild the link with a new host (and same port if present)."""
-    scheme = components['scheme']
-    if scheme == 'vless':
-        return build_vless(components, new_host)
-    elif scheme == 'vmess':
-        return build_vmess(components, new_host)
-    elif scheme == 'trojan':
-        return build_trojan(components, new_host)
-    elif scheme == 'ss':
-        return build_shadowsocks(components, new_host)
-    elif scheme == 'hysteria':
-        return build_hysteria(components, new_host)
-    else:
-        raise ValueError(f"Unknown scheme: {scheme}")
-
-def build_vless(comp, new_host):
-    uuid = comp['userinfo']
-    port = comp['port']
-    params = comp['params']
-    fragment = comp['fragment']
-    query_str = '&'.join(f"{k}={urllib.parse.quote_plus(v)}" for k, v in params.items() if v)
-    url = f"vless://{uuid}@{new_host}:{port}"
-    if query_str:
-        url += f"?{query_str}"
-    if fragment:
-        url += f"#{fragment}"
-    return url
-
-def build_vmess(comp, new_host):
-    data = comp['raw'].copy()
-    data['add'] = new_host
-    # port remains
-    json_str = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
-    b64 = base64.b64encode(json_str.encode('utf-8')).decode('utf-8')
-    return f"vmess://{b64}"
-
-def build_trojan(comp, new_host):
-    password = comp['userinfo']
-    port = comp['port']
-    params = comp['params']
-    fragment = comp['fragment']
-    query_str = '&'.join(f"{k}={urllib.parse.quote_plus(v)}" for k, v in params.items() if v)
-    url = f"trojan://{password}@{new_host}:{port}"
-    if query_str:
-        url += f"?{query_str}"
-    if fragment:
-        url += f"#{fragment}"
-    return url
-
-def build_shadowsocks(comp, new_host):
-    userinfo = comp['userinfo']  # method:password
-    port = comp['port']
-    fragment = comp['fragment']
-    # We'll output in plain format: ss://method:password@host:port#fragment
-    url = f"ss://{userinfo}@{new_host}:{port}"
-    if fragment:
-        url += f"#{fragment}"
-    return url
-
-def build_hysteria(comp, new_host):
-    port = comp['port']
-    params = comp['params']
-    fragment = comp['fragment']
-    query_str = '&'.join(f"{k}={urllib.parse.quote_plus(v)}" for k, v in params.items() if v)
-    url = f"hysteria://{new_host}:{port}"
-    if query_str:
-        url += f"?{query_str}"
-    if fragment:
-        url += f"#{fragment}"
-    return url
-
-# ---------- End of proxy parsing ----------
-
+# ───────── lists / clipboard ─────────
 def get_cached_list(url, cache_file):
-    import requests
+    if A.fresh:
+        try: os.remove(cache_file)
+        except Exception: pass
     if os.path.exists(cache_file) and os.path.getsize(cache_file) > 0:
         try:
-            with open(cache_file, 'r', encoding='utf-8') as f:
-                content = f.read()
-            items = [line.strip() for line in content.splitlines()
-                     if line.strip() and not line.startswith('#')]
+            items = [l.strip() for l in open(cache_file, encoding="utf-8")
+                     if l.strip() and not l.startswith("#")]
             if items:
-                print(f"{OKGREEN}✅ Loaded {len(items)} items from local cache ({cache_file}).{ENDC}")
-                return items
-        except Exception as e:
-            print(f"{WARNING}⚠️ Could not read cache file: {e}. Will download fresh.{ENDC}")
-
-    print(f"{LITBU}📡 Downloading list from GitHub (this will be cached for offline use)...{ENDC}")
+                info(f"loaded {len(items)} items from cache ({cache_file})"); return items
+        except Exception: pass
+    print(f"{LITBU}📡 Downloading list (cached for offline use)...{ENDC}")
+    content = ""
     try:
-        response = requests.get(url, timeout=15)
-        response.raise_for_status()
-        content = response.text
-        with open(cache_file, 'w', encoding='utf-8') as f:
-            f.write(content)
-        items = [line.strip() for line in content.splitlines()
-                 if line.strip() and not line.startswith('#')]
-        if not items:
-            raise ValueError("No valid items found in the downloaded file.")
-        print(f"{OKGREEN}✅ Downloaded and cached {len(items)} items to {cache_file}.{ENDC}")
-        return items
+        import urllib.request
+        content = urllib.request.urlopen(url, timeout=20).read().decode("utf-8", "replace")
     except Exception as e:
-        print(f"{FAIL}❌ Failed to download or cache: {e}{ENDC}")
-        sys.exit(1)
+        warn(f"{e} — trying curl")
+        if shutil.which("curl"): content = sh(f"curl -fsSL -m 20 '{url}'", 30)
+    if not content: die("download failed — check your connection")
+    open(cache_file, "w", encoding="utf-8").write(content)
+    items = [l.strip() for l in content.splitlines() if l.strip() and not l.startswith("#")]
+    if not items: die("no items in downloaded file")
+    info(f"cached {len(items)} items → {cache_file}")
+    return items
 
-def main():
-    print(BANNER)
+def copy_to_clipboard(text):
+    try:
+        sysname = platform.system()
+        if sysname == "Windows":
+            subprocess.run(["clip"], input=text, text=True, check=True)
+        elif sysname == "Darwin":
+            subprocess.run(["pbcopy"], input=text, text=True, check=True)
+        elif shutil.which("wl-copy"):
+            subprocess.run(["wl-copy"], input=text, text=True, check=True)
+        elif shutil.which("xclip"):
+            subprocess.run(["xclip", "-selection", "clipboard"], input=text, text=True, check=True)
+        else:
+            warn("no clipboard tool (xclip / wl-copy) — results saved to file instead"); return
+        info("copied to clipboard")
+    except Exception as e:
+        warn(f"clipboard: {e}")
 
-    if not ensure_requests():
-        print(f"{FAIL}❌ Cannot proceed without 'requests'. Exiting.{ENDC}")
-        sys.exit(1)
+# ═══════════════════════════════════════════════════════════════════════════
+#  MAIN
+# ═══════════════════════════════════════════════════════════════════════════
+clear_screen()
+print(f"{B}{C}{BANNER}{N}")
+print(f"{D}        {SCAN_TITLE}{N}")
+print(f"{D}        {USER_REPO}{N}\n")
 
-    start_choice = input(f"{CYAN}❓ Do you want to start scan? [Y/n]: {ENDC}").strip().lower()
-    if start_choice == 'n':
-        print(f"{YELLOW}🚫 Scan cancelled by user.{ENDC}")
-        sys.exit(0)
+if INTERACTIVE and not yes("Start scan?", True):
+    print(f"{YELLOW}🚫 Cancelled.{ENDC}"); sys.exit(0)
 
-    # Ask for proxy link template
-    print(f"{CYAN}✏️  Paste your proxy link template (vless, vmess, trojan, ss, hysteria).{ENDC}")
-    print(f"{CYAN}   The address (IP/domain) will be replaced with each scanned host.{ENDC}")
-    print(f"{CYAN}   Press Enter to skip this feature.{ENDC}")
-    template = input(f"{YELLOW}➜ {ENDC}").strip()
-    proxy_components = None
-    if template:
+# ── 1. template
+head("1/4  Proxy link template")
+print(f"  {D}vless / vmess / trojan / ss / hysteria — the address is replaced with each active host.{N}")
+template = (A.template if A.template is not None else ask("Template (Enter = skip)", "")).strip()
+pc = None
+if template:
+    try:
+        pc = parse_proxy_link(template); info(f"template parsed · scheme: {pc['scheme']}")
+    except Exception as e:
+        warn(f"could not parse template: {e} — link generation skipped")
+
+# ── 2. mode
+head("2/4  What to scan")
+if INTERACTIVE and not A.mode:
+    print(f"  {B}1{N}) {G}IPv4 ranges{N}")
+    print(f"  {B}2{N}) {C}IPv6 ranges{N}")
+    print(f"  {B}3{N}) {Y}Domains{N}")
+mode = (A.mode or ask("Choice", "1")).strip().lower()
+mode = {"1": "ipv4", "2": "ipv6", "3": "domains", "ipv4": "ipv4", "ipv6": "ipv6",
+        "domains": "domains", "domain": "domains"}.get(mode)
+if not mode: die("--mode must be ipv4 | ipv6 | domains")
+
+RD = ("https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/refs/heads/main/"
+      "%F0%9D%94%B8%F0%9D%95%AA%F0%9D%95%99%F0%9D%95%92%F0%9D%95%9F%F0%9D%95%8F-%F0%9D%94%BD"
+      "%F0%9D%95%A3%F0%9D%95%96%F0%9D%95%95%F0%9D%95%A0%F0%9D%95%9E-%F0%9D%95%8A%F0%9D%95%94"
+      "%F0%9D%95%92%F0%9D%95%9F%F0%9D%95%9F%F0%9D%95%96%F0%9D%95%A3-%F0%9F%A7%91%E2%80%8D"
+      "%F0%9F%92%BB%F0%9F%8C%BF")
+if mode == "domains":
+    url, cache = ("https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/"
+                  "refs/heads/main/domains.txt"), "domains_cache.txt"
+elif mode == "ipv6":
+    url, cache = RD + "/IPV6.Range.txt", "ranges_v6_cache.txt"
+else:
+    url, cache = RD + "/IPV4.Range.txt", "ranges_v4_cache.txt"
+items = get_cached_list(url, cache)
+
+# ── 3. limits
+head("3/4  Limits")
+li = A.limit if A.limit is not None else ask("How many items to scan (Enter = all)", "")
+lim = None
+if li:
+    try:
+        lim = int(li)
+        if lim <= 0: raise ValueError
+    except ValueError:
+        warn("invalid number — scanning all items"); lim = None
+th = A.threads or ask("Parallel threads", "32")
+try:    threads = max(1, min(256, int(th)))
+except ValueError: threads = 32
+
+# ── 4. scan
+head("4/4  Scanning")
+if mode == "domains":
+    hosts = items[:lim] if lim else items
+    label = "domains"
+else:
+    hosts = expand_ranges(items, lim)
+    label = "IPv6 addresses" if mode == "ipv6" else "IPv4 addresses"
+t0 = time.time()
+active = scan_many(hosts, threads, label)
+took = int(time.time() - t0)
+
+head("Summary")
+print(f"  scanned  {B}{len(hosts)}{N}   active  {B}{G}{len(active)}{N}   time  {took}s")
+for it in active: print(f"  {OKGREEN}►{N} {it}")
+if not active:
+    warn("no active hosts found"); sys.exit(0)
+
+# ── optional Cloudflare clean-IP verification
+cdn = (A.cdn or "").strip().lower()
+if not cdn and INTERACTIVE and mode != "domains":
+    cdn = ask("Verify against a CDN domain? (Enter = skip)", "").strip().lower()
+clean = []
+if cdn:
+    v4 = [h for h in active if re.match(r"^[\d.]+$", h)]
+    if not shutil.which("curl"):
+        warn("curl not found — clean-IP check skipped"); v4 = []
+    if v4:
+        head(f"Verifying against {cdn}")
+        with cfut.ThreadPoolExecutor(16) as ex:
+            for r in ex.map(lambda h: check_clean_ip(h, cdn), v4):
+                if r: clean.append(r); print(f"  {OKGREEN}✔{N} {r[0]} ({r[1]}ms)")
+        clean.sort(key=lambda t: t[1])
+        info(f"{len(clean)}/{len(v4)} passed")
+    else:
+        warn("clean-IP check only supports IPv4 / resolved hosts — skipped")
+
+# ── link generation
+links = []
+if pc:
+    head(f"Generating {pc['scheme']} links")
+    pool = [ip for ip, _ in clean] if clean else active
+    for h in pool:
         try:
-            proxy_components = parse_proxy_link(template)
-            print(f"{OKGREEN}✅ Template parsed successfully. Scheme: {proxy_components['scheme']}{ENDC}")
+            l = build_proxy_link(pc, h); links.append(l); print(f"  {OKGREEN}➜{N} {l}")
         except Exception as e:
-            print(f"{WARNING}⚠️  Could not parse proxy link: {e}. Link generation will be skipped.{ENDC}")
-            proxy_components = None
+            warn(f"{h}: {e}")
 
-    scan_choice = input(f"{CYAN}❓ Enter 1 for IP range scan, 2 for domain scan: {ENDC}").strip()
-    while scan_choice not in ['1', '2']:
-        print(f"{WARNING}⚠️ Invalid choice. Please enter 1 or 2.{ENDC}")
-        scan_choice = input(f"{CYAN}❓ Enter 1 for IP range scan, 2 for domain scan: {ENDC}").strip()
+# ── save + copy
+out = A.out or "scan-results.txt"
+try:
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("# AyhanX Freedom Scanner — active hosts\n")
+        for h in active: f.write(h + "\n")
+        if clean:
+            f.write("\n# clean (verified)\n")
+            for ip, ms in clean: f.write(f"{ip}  # {ms}ms\n")
+        if links:
+            f.write("\n# links\n"); f.write("\n".join(links) + "\n")
+    info(f"saved → {os.path.abspath(out)}")
+except Exception as e:
+    warn(f"{out}: {e}")
 
-    if scan_choice == '2':
-        url = "https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/refs/heads/main/domains.txt"
-        cache_file = "domains_cache.txt"
-        item_type = "domains"
-    else:
-        url = "https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/refs/heads/main/%F0%9D%94%B8%F0%9D%95%AA%F0%9D%95%99%F0%9D%95%92%F0%9D%95%9F%F0%9D%95%8F-%F0%9D%94%BD%F0%9D%95%A3%F0%9D%95%96%F0%9D%95%95%F0%9D%95%A0%F0%9D%95%9E-%F0%9D%95%8A%F0%9D%95%94%F0%9D%95%92%F0%9D%95%9F%F0%9D%95%9F%F0%9D%95%96%F0%9D%95%A3-%F0%9F%A7%91%E2%80%8D%F0%9F%92%BB%F0%9F%8C%BF/Range.txt"
-        cache_file = "ranges_cache.txt"
-        item_type = "IP ranges"
+if not A.no_copy and yes("Copy results to clipboard?", False):
+    copy_to_clipboard("\n".join(links) if links else "\n".join(active))
 
-    items = get_cached_list(url, cache_file)
-    print(f"{OKGREEN}✅ Loaded {len(items)} {item_type}.{ENDC}")
-
-    limit_input = input(f"{CYAN}🔢 How many items do you want to scan? (press Enter for all): {ENDC}").strip()
-    scan_limit = None
-    if limit_input:
-        try:
-            scan_limit = int(limit_input)
-            if scan_limit <= 0:
-                raise ValueError
-        except ValueError:
-            print(f"{WARNING}⚠️ Invalid number. Scanning all items.{ENDC}")
-            scan_limit = None
-
-    print(f"{LITBU}🚀 Starting scan...{ENDC}\n")
-
-    all_active = []
-    total_scanned = 0
-
-    if scan_choice == '2':
-        active, scanned = scan_domains(items, limit=scan_limit)
-        all_active = active
-        total_scanned = scanned
-    else:
-        remaining_limit = scan_limit
-        for r in items:
-            if remaining_limit is not None and remaining_limit <= 0:
-                break
-            active, scanned = scan_network(r, limit=remaining_limit)
-            all_active.extend(active)
-            total_scanned += scanned
-            if remaining_limit is not None:
-                remaining_limit -= scanned
-
-    print(f"\n{BOLD}{OKGREEN}📊 Final Summary:{ENDC}")
-    print(f"{CYAN}   ➤ Total items scanned: {total_scanned}{ENDC}")
-    print(f"{OKGREEN}   ➤ Active hosts found: {len(all_active)}{ENDC}")
-
-    if all_active:
-        print(f"\n{YELLOW}📝 List of active {'domains' if scan_choice == '2' else 'IPs'}:{ENDC}")
-        for item in all_active:
-            print(f"   {OKGREEN}► {item}{ENDC}")
-    else:
-        print(f"{WARNING}⚠️ No active hosts found. Skipping proxy link generation.{ENDC}")
-
-    # Generate new links if template was provided
-    generated_links = []
-    if proxy_components and all_active:
-        print(f"\n{LITBU}📦 Generating {proxy_components['scheme']} links for each active host...{ENDC}")
-        for host in all_active:
-            new_link = build_proxy_link(proxy_components, host)
-            generated_links.append(new_link)
-            print(f"{OKGREEN}   ➜ {new_link}{ENDC}")
-
-    # Copy options
-    copy_choice = input(f"{CYAN}📋 Do you want to copy the results to clipboard? [y/N]: {ENDC}").strip().lower()
-    if copy_choice in {'y', 'yes'}:
-        try:
-            result_text = "\n".join(generated_links) if generated_links else "\n".join(all_active)
-            if platform.system() == "Windows":
-                import win32clipboard
-                win32clipboard.OpenClipboard()
-                win32clipboard.EmptyClipboard()
-                win32clipboard.SetClipboardText(result_text)
-                win32clipboard.CloseClipboard()
-            elif platform.system() == "Linux":
-                subprocess.run(['xclip', '-selection', 'clipboard'], input=result_text, text=True, check=False)
-            elif platform.system() == "Darwin":
-                subprocess.run(['pbcopy'], input=result_text, text=True, check=False)
-            print(f"{OKGREEN}✅ Results copied to clipboard.{ENDC}")
-        except Exception as e:
-            print(f"{WARNING}⚠️ Could not copy results: {e}{ENDC}")
-
-if __name__ == "__main__":
-    main()
+head("Done")
+print(f"  active   {len(active)} / {len(hosts)}")
+if clean: print(f"  clean    {len(clean)}")
+if links: print(f"  links    {len(links)}")
+print(f"  repo:    {USER_REPO}\n")

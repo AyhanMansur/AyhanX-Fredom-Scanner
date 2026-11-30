@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AyhanX Freedom Scanner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='14' font-size='14'%3E🧩%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="term">
+  <div class="bar"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i><span>ayhanx@scanner:~$ ./scan</span></div>
+  <div class="body">
+<pre class="ban">   █████████              █████                           █████ █████             █████████
+  ███▒▒▒▒▒███            ▒▒███                           ▒▒███ ▒▒███             ███▒▒▒▒▒███
+ ▒███    ▒███  █████ ████ ▒███████    ██████   ████████   ▒▒███ ███             ▒███    ▒▒▒   ██████   ██████   ████████   ████████    ██████  ████████
+ ▒███████████ ▒▒███ ▒███  ▒███▒▒███  ▒▒▒▒▒███ ▒▒███▒▒███   ▒▒█████    ██████████▒▒█████████  ███▒▒███ ▒▒▒▒▒███ ▒▒███▒▒███ ▒▒███▒▒███  ███▒▒███▒▒███▒▒███
+ ▒███▒▒▒▒▒███  ▒███ ▒███    ▒███ ▒███   ███████  ▒███ ▒███    ███▒███  ▒▒▒▒▒▒▒▒▒▒  ▒▒▒▒▒▒▒▒███▒███ ▒▒▒   ███████  ▒███ ▒███  ▒███ ▒███ ▒███████  ▒███ ▒▒▒
+ ▒███    ▒███  ▒███ ▒███  ▒███ ▒███  ███▒▒███  ▒███ ▒███   ███ ▒▒███             ███    ▒███▒███  ███ ███▒▒███  ▒███ ▒███  ▒███ ▒███ ▒███▒▒▒   ▒███
+ █████   █████ ▒▒███████  ████ █████▒▒████████ ████ █████ █████ █████           ▒▒█████████ ▒▒██████ ▒▒████████ ████ █████ ████ █████▒▒██████  █████
+▒▒▒▒▒   ▒▒▒▒▒   ▒▒▒▒▒███ ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒             ▒▒▒▒▒▒▒▒▒   ▒▒▒▒▒▒   ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒  ▒▒▒▒▒
+                ███ ▒███
+               ▒▒██████
+                ▒▒▒▒▒▒</pre>
+    <div class="t">Proxy Scanner · range / domain → link builder</div>
+    <div class="d"><a href="https://github.com/AyhanMansur/AyhanX-Fredom-Scanner" target="_blank" rel="noopener">https://github.com/AyhanMansur/AyhanX-Fredom-Scanner</a></div>
+
+    <div class="h">── 1/4 Proxy link template</div>
+    <div class="kv"><label>Template</label><input type="text" id="tpl" placeholder="vless:// · vmess:// · trojan:// · ss:// · hysteria://  (Enter = skip)"></div>
+
+    <div class="h">── 2/4 What to scan</div>
+    <div class="menu" id="tabs">
+      <button class="on" data-m="ipv4">1) IPv4 ranges</button>
+      <button data-m="domains">2) Domains</button>
+      <button data-m="custom">3) Custom list</button>
+    </div>
+    <textarea id="input" spellcheck="false" placeholder="one CIDR / IP / domain per line" style="margin-top:10px"></textarea>
+    <div class="acts"><button id="load">📡 load list from repo</button><button id="clr">clear</button></div>
+
+    <div class="h">── 3/4 Limits</div>
+    <div class="kv"><label>Limit · threads · timeout</label>
+      <div class="nums"><input type="number" id="limit" value="500" min="1" title="limit"><input type="number" id="thr" value="24" min="1" max="100" title="threads"><input type="number" id="to" value="3000" min="500" title="timeout ms"></div></div>
+    <div class="kv"><label>Probe URL</label><input type="text" id="probe" value="https://{host}/cdn-cgi/trace"></div>
+    <div class="kv"><label>Options</label><div><label class="ck"><input type="checkbox" id="shuf" checked> shuffle</label><label class="ck"><input type="checkbox" id="strict"> strict (valid HTTPS only)</label></div></div>
+    <button class="go" id="go">🚀 START SCAN</button>
+
+    <div class="h">── 4/4 Scanning</div>
+    <div class="prog"><i id="pb"></i></div>
+    <div class="stats"><span>scanned <b id="s1">0</b></span><span>active <b id="s2">0</b></span><span>best <b id="s3">–</b></span><span>avg <b id="s4">–</b></span></div>
+    <div id="log"><div class="d">idle — waiting for input</div></div>
+
+    <div class="h">── Results</div>
+    <div id="res"><div class="d">no results yet</div></div>
+    <div class="acts"><button id="cH">📋 copy hosts</button><button id="cL">📋 copy links</button><button id="dl">💾 save scan-results.txt</button></div>
+
+    <div class="foot">Browsers can't ping — hosts are probed with timed HTTPS requests. <b>strict</b> counts only valid HTTPS replies (best for domains); loose mode also counts fast TLS rejections (<span class="w">tls?</span>), a hint for IPs, not proof. For exact ICMP results use <a href="https://github.com/AyhanMansur/AyhanX-Fredom-Scanner" target="_blank" rel="noopener">ayhanx-scanner.py</a>.</div>
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
