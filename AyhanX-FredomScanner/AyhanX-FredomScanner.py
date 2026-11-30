@@ -7,7 +7,6 @@
 import argparse, base64, concurrent.futures as cfut, ipaddress, itertools, json, os, platform
 import random, re, shutil, socket, subprocess, sys, time, urllib.parse
 from ipaddress import ip_network
-
 # ───────── style (modern 256-color palette) ─────────
 G   = "\033[38;5;46m"    # lime green      → success / active
 Y   = "\033[38;5;214m"   # warm amber      → warnings
