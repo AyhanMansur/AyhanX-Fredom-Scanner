@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const RD="https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/refs/heads/main/Ranges";
+const RD="https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/refs/heads/main/Ranges/";
 const LISTS={
   domains:RD+"domains.txt",
   ipv4:RD+"IPV4.Range.txt"
