@@ -1,3 +1,4 @@
+
 :root{--bg:#05080d;--win:#0a0f16;--bd:#1b2733;--tx:#c9d6e2;--mu:#5d7083;--g:#22e55c;--c:#2de2ff;--y:#ffc233;--r:#ff4d5e;--p:#a77bff;--b:#3aa8ff;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:100vh;padding:18px 12px}
