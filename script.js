@@ -201,6 +201,7 @@ function mk(tpl, h) {
     (_, a) => a + hh,
   );
 }
+<<<<<<< HEAD
 const hosts = () => sorted().map((r) => r.host);
 const links = () => {
   const t = $("#tpl").value.trim();
@@ -240,4 +241,17 @@ $("#dl").onclick = () => {
   a.download = "scan-results.txt";
   a.click();
   URL.revokeObjectURL(a.href);
+=======
+const hosts=()=>sorted().map(r=>r.host);
+const links=()=>{const t=$("#tpl").value.trim();if(!t)return[];try{return hosts().map(h=>mk(t,h))}catch(e){log("w","template error: "+e.message);return[]}};
+const copy=async(t,l)=>{if(!t){log("w","nothing to copy");return}
+  try{await navigator.clipboard.writeText(t);log("i","✅ copied "+l)}catch{log("w","clipboard blocked by browser")}};
+$("#cH").onclick=()=>copy(hosts().join("\n"),"hosts");
+$("#cL").onclick=()=>copy(links().join("\n"),"links");
+$("#dl").onclick=()=>{
+  const l=links(),t="# AyhanX Freedom Scanner\n# https://github.com/AyhanMansur/AyhanX-Fredom-Scanner\n"+
+    sorted().map(r=>`${r.host}  # ${r.ms}ms ${r.s}`).join("\n")+(l.length?"\n\n# links\n"+l.join("\n"):"")+"\n";
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));
+  a.download="scan-results.txt";a.click();URL.revokeObjectURL(a.href);
+>>>>>>> a2657d53c63ee848827cb09eb322978998cc130d
 };
