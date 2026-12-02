@@ -2,7 +2,8 @@ const $=s=>document.querySelector(s);
 const RD="https://raw.githubusercontent.com/AyhanMansur/AyhanX-Fredom-Scanner/refs/heads/main/Ranges/";
 const LISTS={
   domains:RD+"domains.txt",
-  ipv4:RD+"IPV4.Range.txt"
+  ipv4:RD+"IPV4.Range.txt",
+  ipv6:RD+"IPV6.Range.txt"
 };
 let mode="ipv4",results=[],ctl=null,running=false;
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -13,6 +14,17 @@ function log(k,m){
   d.className={i:"i",w:"w",e:"e"}[k];d.textContent={i:"[+] ",w:"[!] ",e:"[x] "}[k]+m;
   L.appendChild(d);while(L.children.length>60)L.removeChild(L.firstChild);L.scrollTop=L.scrollHeight;
 }
+
+let mode2="ipv6",results2=[],ctl2=null,running2=false;
+const esc2=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const b64e2=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const b64d2=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+function log(k,m){
+  const L=$("#log"),d=document.createElement("div");
+  d.className={i:"i",w:"w",e:"e"}[k];d.textContent={i:"[+] ",w:"[!] ",e:"[x] "}[k]+m;
+  L.appendChild(d);while(L.children.length>60)L.removeChild(L.firstChild);L.scrollTop=L.scrollHeight;
+}
+
 document.querySelectorAll("#tabs button").forEach(t=>t.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("on"));
   t.classList.add("on");mode=t.dataset.m;$("#load").style.display=mode==="custom"?"none":"";
