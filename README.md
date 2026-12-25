@@ -39,6 +39,7 @@
 ```bash
 git clone https://github.com/AyhanMansur/AyhanX-Fredom-Scanner.git
 cd AyhanX-Fredom-Scanner
+cd AyhanX-FredomScanner
 python3 ayhanx-scanner.py
 ```
 
